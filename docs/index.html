@@ -87,6 +87,21 @@
   #lb-stage { padding: 56px 0 8px; }
   #lb-bar { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
+
+#viewbar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1500; display: flex; background: var(--white); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: 3px; }
+#viewbar button { font: inherit; border: 0; background: none; color: var(--ink); padding: 8px 16px; min-height: 40px; border-radius: 999px; cursor: pointer; }
+#viewbar button[aria-pressed="true"] { background: var(--sea); color: var(--white); }
+
+/* Map only */
+body.view-map { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.view-map aside { display: none; }
+
+/* Gallery only */
+body.view-gallery { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.view-gallery #map { display: none; }
+body.view-gallery aside { grid-row: 1; border: 0; }
+body.view-gallery .tools label { display: none; }   /* "only photos in map view" makes no sense without a map */
+
 </style>
 </head>
 <body>
@@ -108,6 +123,12 @@
   <div id="gallery"></div>
 </aside>
 <div id="map" role="application" aria-label="Photo map"></div>
+
+<div id="viewbar" role="group" aria-label="Layout">
+  <button type="button" data-view="both" aria-pressed="true">Both</button>
+  <button type="button" data-view="map" aria-pressed="false">Map</button>
+  <button type="button" data-view="gallery" aria-pressed="false">Gallery</button>
+</div>
 
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button class="lb-btn" id="lb-close" type="button">Close</button>
@@ -204,7 +225,7 @@ function refresh(fit) {
   }
 
   const b = map.getBounds();
-  shown = $("inview").checked ? facetPhotos.filter((p) => p.lat != null && b.contains([p.lat, p.lon])) : facetPhotos;
+  shown = $("inview").checked && !document.body.classList.contains("view-gallery") ? facetPhotos.filter((p) => p.lat != null && b.contains([p.lat, p.lon])) : facetPhotos;
   renderGallery();
   $("count").textContent = `${shown.length} of ${all.length} photos \u00b7 ${onMap.length} on the map`;
 }
@@ -256,7 +277,9 @@ function closeLb() { $("lightbox").classList.remove("open"); $("lb-img").src = "
 $("lb-prev").onclick = () => step(-1);
 $("lb-next").onclick = () => step(1);
 $("lb-close").onclick = closeLb;
-$("lb-show").onclick = () => { const p = shown[lbIndex]; closeLb(); map.flyTo([p.lat, p.lon], 16, { duration: 1.2 }); };
+$("lb-show").onclick = () => { 
+  if (document.body.classList.contains("view-gallery")) setView("both");
+  const p = shown[lbIndex]; closeLb(); map.flyTo([p.lat, p.lon], 16, { duration: 1.2 }); };
 document.addEventListener("keydown", (e) => {
   if (!$("lightbox").classList.contains("open")) return;
   if (e.key === "Escape") closeLb();
@@ -277,6 +300,17 @@ $("lb-stage").addEventListener("touchend", (e) => {
   touchX = null;
   if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
 });
+
+function setView(v) {
+  document.body.classList.remove("view-map", "view-gallery");
+  if (v !== "both") document.body.classList.add("view-" + v);
+  document.querySelectorAll("#viewbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === v));
+  // Leaflet must be told when its container changes size, or it draws grey tiles
+  requestAnimationFrame(() => { map.invalidateSize(); refresh("gallery-only"); });
+}
+document.querySelectorAll("#viewbar button").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+
+
 </script>
 </body>
 </html>
