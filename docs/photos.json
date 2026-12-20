@@ -1,0 +1,66 @@
+{
+ "title": "Rome 2024",
+ "generated": "2026-12-20T00:35:54.952205+00:00",
+ "photos": [
+  {
+   "id": "f918263f3c",
+   "name": "IMG_4337.JPG",
+   "full": "img/full/f918263f3c.jpg",
+   "thumb": "img/thumb/f918263f3c.jpg",
+   "w": 1350,
+   "h": 1800,
+   "taken": "2024-11-13T17:01:27",
+   "date": "2024-11-13",
+   "lat": 41.902306,
+   "lon": 12.471414,
+   "city": "Vatican City",
+   "region": "",
+   "country": "Holy See (Vatican City State)"
+  },
+  {
+   "id": "ae9b81902f",
+   "name": "IMG_2333.JPG",
+   "full": "img/full/ae9b81902f.jpg",
+   "thumb": "img/thumb/ae9b81902f.jpg",
+   "w": 1350,
+   "h": 1800,
+   "taken": "2024-11-14T11:51:55",
+   "date": "2024-11-14",
+   "lat": 41.905633,
+   "lon": 12.453258,
+   "city": "Vatican City",
+   "region": "",
+   "country": "Holy See (Vatican City State)"
+  },
+  {
+   "id": "587e3d22db",
+   "name": "IMG_4443.JPG",
+   "full": "img/full/587e3d22db.jpg",
+   "thumb": "img/thumb/587e3d22db.jpg",
+   "w": 1350,
+   "h": 1800,
+   "taken": "2024-11-16T15:05:02",
+   "date": "2024-11-16",
+   "lat": 41.756589,
+   "lon": 12.293925,
+   "city": "Lido di Ostia",
+   "region": "Latium",
+   "country": "Italy"
+  },
+  {
+   "id": "ecd64b8c77",
+   "name": "IMG_4521.JPG",
+   "full": "img/full/ecd64b8c77.jpg",
+   "thumb": "img/thumb/ecd64b8c77.jpg",
+   "w": 1800,
+   "h": 1350,
+   "taken": "2024-11-18T13:45:33",
+   "date": "2024-11-18",
+   "lat": 41.889633,
+   "lon": 12.489308,
+   "city": "Rome",
+   "region": "Latium",
+   "country": "Italy"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+[project]
+name = "trip-map"
+version = "0.1.0"
+description = "Build a static photo gallery + map site from geotagged vacation photos"
+requires-python = ">=3.10"
+dependencies = [
+    "pillow>=10.0",
+    "pillow-heif>=0.16",      # iPhone .HEIC support
+    "reverse-geocoder>=1.5",  # offline city lookup, no API or database to run
+    "pycountry>=24.6",        # country codes -> names
+]

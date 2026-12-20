@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
+<style>
+  :root {
+    --ink: #14282b;
+    --sea: #0e6b73;
+    --mist: #eef3f3;
+    --line: #d3dede;
+    --flag: #f2a30f;
+    --white: #ffffff;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font); color: var(--ink); background: var(--mist); display: grid; grid-template-columns: minmax(340px, 460px) 1fr; }
+  :focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+
+  aside { display: flex; flex-direction: column; min-height: 0; background: var(--white); border-right: 1px solid var(--line); }
+  header { padding: 20px 20px 12px; }
+  h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+  #count { margin: 6px 0 0; color: #4d6467; font-size: 0.95rem; }
+
+  #facets { padding: 0 20px 8px; border-bottom: 1px solid var(--line); max-height: 36vh; overflow-y: auto; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  details:first-child { border-top: 0; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px; }
+  .chip { font: inherit; font-size: 0.88rem; border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .chip small { color: #6a8084; margin-left: 4px; }
+  .chip:hover { border-color: var(--sea); }
+  .chip[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: var(--white); }
+  .chip[aria-pressed="true"] small { color: #cfe7e9; }
+  .tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 8px; font-size: 0.9rem; }
+  .tools label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #reset { font: inherit; font-size: 0.9rem; color: var(--sea); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  #gallery { flex: 1; overflow-y: auto; padding: 12px 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; align-content: start; }
+  #gallery button { padding: 0; border: 0; background: var(--line); aspect-ratio: 1; cursor: pointer; overflow: hidden; border-radius: 3px; }
+  #gallery img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.15s; }
+  #gallery button:hover img { transform: scale(1.06); }
+  #empty { grid-column: 1 / -1; color: #4d6467; padding: 24px 0; }
+
+  #map { height: 100%; min-height: 0; }
+  .pin { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--white); box-shadow: 0 1px 6px rgba(0,0,0,.45); background: var(--sea) center / cover no-repeat; }
+  .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(242,163,15,.45); }
+  .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: var(--flag); color: var(--ink); font-family: var(--font); font-weight: 700; }
+
+  #lightbox { position: fixed; inset: 0; background: rgba(10,20,22,.94); display: none; flex-direction: column; z-index: 2000; color: #fff; }
+  #lightbox.open { display: flex; }
+  #lb-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px 64px; }
+  #lb-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px 18px; flex-wrap: wrap; }
+  #lb-cap { font-size: 1rem; }
+  #lb-cap span { display: block; color: #a9c2c5; font-size: 0.9rem; }
+  .lb-btn { font: inherit; background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  .lb-btn:hover { background: rgba(255,255,255,.22); }
+  .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.6rem; padding: 14px 16px; }
+  #lb-prev { left: 8px; } #lb-next { right: 8px; }
+  #lb-close { position: absolute; top: 10px; right: 10px; }
+
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 42vh 1fr; }
+    #map { grid-row: 1; }
+    aside { grid-row: 2; border-right: 0; border-top: 1px solid var(--line); }
+    #facets { max-height: 22vh; }
+    h1 { font-size: 1.5rem; }
+    #lb-stage { padding: 56px 8px 8px; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1 id="title">Trip photos</h1>
+    <p id="count" aria-live="polite"></p>
+  </header>
+  <div id="facets">
+    <div class="tools">
+      <label><input type="checkbox" id="inview"> Only photos in map view</label>
+      <button id="reset" type="button">Clear filters</button>
+    </div>
+    <details open><summary>Date</summary><div class="chips" id="f-date"></div></details>
+    <details open><summary>Country</summary><div class="chips" id="f-country"></div></details>
+    <details><summary>City</summary><div class="chips" id="f-city"></div></details>
+  </div>
+  <div id="gallery"></div>
+</aside>
+<div id="map" role="application" aria-label="Photo map"></div>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="lb-btn" id="lb-close" type="button">Close</button>
+  <button class="lb-btn lb-nav" id="lb-prev" type="button" aria-label="Previous photo">&#8249;</button>
+  <div id="lb-stage"><img id="lb-img" alt=""></div>
+  <button class="lb-btn lb-nav" id="lb-next" type="button" aria-label="Next photo">&#8250;</button>
+  <div id="lb-bar">
+    <div id="lb-cap"></div>
+    <button class="lb-btn" id="lb-show" type="button">Show on map</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const sel = { date: new Set(), country: new Set(), city: new Set() };
+let all = [], shown = [], lbIndex = 0, multiYear = false;
+
+const map = L.map("map", { worldCopyJump: true }).setView([20, 0], 2);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+const cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 55 }).addTo(map);
+
+fetch("photos.json")
+  .then((r) => r.json())
+  .then(init)
+  .catch(() => { $("count").textContent = "Couldn't load photos.json. Run build.py first."; });
+
+function init(data) {
+  all = data.photos;
+  document.title = data.title;
+  $("title").textContent = data.title;
+  multiYear = new Set(all.filter((p) => p.date).map((p) => p.date.slice(0, 4))).size > 1;
+  buildFacet("date", (p) => p.date || "undated", dateLabel);
+  buildFacet("country", (p) => p.country || "No location");
+  buildFacet("city", (p) => p.city || "No location");
+  refresh(true);
+}
+
+function dateLabel(key) {
+  if (key === "undated") return "No date";
+  const d = new Date(key + "T00:00:00");
+  return d.toLocaleDateString(undefined, multiYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+}
+
+function buildFacet(name, keyOf, labelOf = (k) => k) {
+  const counts = new Map();
+  all.forEach((p) => counts.set(keyOf(p), (counts.get(keyOf(p)) || 0) + 1));
+  const keys = [...counts.keys()].sort((a, b) => (name === "date" ? a.localeCompare(b) : counts.get(b) - counts.get(a) || a.localeCompare(b)));
+  const box = $("f-" + name);
+  box.innerHTML = "";
+  keys.forEach((k) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `${esc(labelOf(k))}<small>${counts.get(k)}</small>`;
+    b.onclick = () => {
+      sel[name].has(k) ? sel[name].delete(k) : sel[name].add(k);
+      b.setAttribute("aria-pressed", sel[name].has(k));
+      refresh(true);
+    };
+    box.appendChild(b);
+  });
+  box._keyOf = keyOf;
+}
+
+const passesFacets = (p) =>
+  (!sel.date.size || sel.date.has(p.date || "undated")) &&
+  (!sel.country.size || sel.country.has(p.country || "No location")) &&
+  (!sel.city.size || sel.city.has(p.city || "No location"));
+
+// fit=true re-centres the map on the filtered photos (after a facet change)
+function refresh(fit) {
+  const facetPhotos = all.filter(passesFacets);
+  const onMap = facetPhotos.filter((p) => p.lat != null);
+
+  if (fit !== "gallery-only") {
+    cluster.clearLayers();
+    onMap.forEach((p) => {
+      const icon = L.divIcon({ className: "", html: `<div class="pin" style="background-image:url('${p.thumb}')"></div>`, iconSize: [46, 46] });
+      const m = L.marker([p.lat, p.lon], { icon, title: p.name });
+      m.on("click", () => openLightbox(p));
+      cluster.addLayer(m);
+    });
+    if (fit === true && onMap.length) {
+      map.fitBounds(L.latLngBounds(onMap.map((p) => [p.lat, p.lon])), { padding: [50, 50], maxZoom: 15 });
+    }
+  }
+
+  const b = map.getBounds();
+  shown = $("inview").checked ? facetPhotos.filter((p) => p.lat != null && b.contains([p.lat, p.lon])) : facetPhotos;
+  renderGallery();
+  $("count").textContent = `${shown.length} of ${all.length} photos \u00b7 ${onMap.length} on the map`;
+}
+
+function renderGallery() {
+  const g = $("gallery");
+  g.innerHTML = "";
+  if (!shown.length) { g.innerHTML = '<p id="empty">No photos match these filters.</p>'; return; }
+  const frag = document.createDocumentFragment();
+  shown.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", p.name);
+    b.innerHTML = `<img loading="lazy" src="${esc(p.thumb)}" alt="${esc(p.name)}">`;
+    b.onclick = () => openLightbox(p);
+    frag.appendChild(b);
+  });
+  g.appendChild(frag);
+}
+
+$("inview").onchange = () => refresh("gallery-only");
+map.on("moveend", () => { if ($("inview").checked) refresh("gallery-only"); });
+$("reset").onclick = () => {
+  Object.values(sel).forEach((s) => s.clear());
+  document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  refresh(true);
+};
+
+// ---- lightbox ----
+function openLightbox(p) {
+  const i = shown.indexOf(p);
+  lbIndex = i >= 0 ? i : 0;
+  if (i < 0) shown = [p, ...shown];   // opened from a map pin outside the current gallery list
+  showLb();
+  $("lightbox").classList.add("open");
+  $("lb-close").focus();
+}
+function showLb() {
+  const p = shown[lbIndex];
+  $("lb-img").src = p.full;
+  $("lb-img").alt = p.name;
+  const when = p.taken ? new Date(p.taken).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" }) : "No date";
+  const where = [p.city, p.region, p.country].filter(Boolean).join(", ") || "No location";
+  $("lb-cap").innerHTML = `${esc(where)}<span>${esc(when)} \u00b7 ${esc(p.name)}</span>`;
+  $("lb-show").style.display = p.lat != null ? "" : "none";
+}
+function step(d) { lbIndex = (lbIndex + d + shown.length) % shown.length; showLb(); }
+function closeLb() { $("lightbox").classList.remove("open"); $("lb-img").src = ""; }
+$("lb-prev").onclick = () => step(-1);
+$("lb-next").onclick = () => step(1);
+$("lb-close").onclick = closeLb;
+$("lb-show").onclick = () => { const p = shown[lbIndex]; closeLb(); map.flyTo([p.lat, p.lon], 16, { duration: 1.2 }); };
+document.addEventListener("keydown", (e) => {
+  if (!$("lightbox").classList.contains("open")) return;
+  if (e.key === "Escape") closeLb();
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+</script>
+</body>
+</html>
